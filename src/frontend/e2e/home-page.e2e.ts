@@ -20,10 +20,11 @@ import { edgesWithoutRing, horizontalOverflow, markerBand, undersized } from './
 /** docs/04 §4 and the project's non-negotiable list. */
 const BREAKPOINTS = [320, 375, 390, 768, 1024, 1280, 1440, 1920] as const;
 
-/** The width from which the hero may be a video rather than a still (docs/04 §4). */
-const VIDEO_WIDTHS = [768, 1024, 1280, 1440, 1920] as const;
-
-const PHONE_WIDTHS = [320, 375, 390] as const;
+/**
+ * The widths at which the hero is a video: all of them (docs/04 §4, changed by #283 after UAT
+ * rejected a phone that showed only the photo).
+ */
+const VIDEO_WIDTHS = BREAKPOINTS;
 
 /**
  * The browser's own `/api` calls go to the storefront's origin, which in production is a reverse
@@ -229,24 +230,75 @@ test.describe('the hero (HOME-01)', () => {
     await expect(toggle).toHaveAttribute('aria-label', /pause/i);
   });
 
-  for (const width of PHONE_WIDTHS) {
-    test(`${width}px: a phone gets the still, not the video`, async ({ page }) => {
+  /**
+   * #283: a phone plays the video too — UAT rejected the phone-gets-the-photo rule. Not merely
+   * present: running, with the pause control there to stop it.
+   */
+  test('375px: a phone plays the video, with a way to stop it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await useStubApi(page);
+    await page.goto('/');
+    await hydrated(page);
+
+    const video = page.locator('[data-testid="hero-video"]');
+    await expect(video).toHaveCount(1);
+    await expect(page.locator('[data-testid="hero-image"]')).toHaveCount(0);
+    await expect
+      .poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime))
+      .toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="hero-toggle"]')).toBeVisible();
+  });
+
+  /**
+   * #283: a video that cannot be loaded is replaced by the photo, and the pause control goes with
+   * it — there is nothing left to pause. A 404 is the commonest real case: a file deleted from the
+   * media library while the block still points at it.
+   */
+  for (const width of [375, 1280] as const) {
+    test(`${width}px: a video that fails to load falls back to the photo`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await useStubApi(page);
+      await page.route('**/hero-sample.webm', (route) => route.fulfill({ status: 404, body: '' }));
       await page.goto('/');
       await hydrated(page);
 
-      await expect(page.locator('[data-testid="hero-video"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="hero-image"]')).toHaveCount(1);
+      await expect(page.locator('[data-testid="hero-video"]')).toHaveCount(0);
       await expect(page.locator('[data-testid="hero-toggle"]')).toHaveCount(0);
     });
   }
 
   /**
-   * The rule that matters most, at the widths where the video would otherwise play. Measured on
-   * the DOM the browser built under the media query, not on a computed style.
+   * #283: a browser that refuses to start the video (iOS Low Power Mode, a data saver) gets the
+   * photo rather than a frozen poster frame. Playwright's Chromium grants autoplay, so the refusal
+   * is staged the way a browser reports it: `play()` rejects with a NotAllowedError.
+   *
+   * 1280 is in the list because it is the width that can fail: before #283 a phone got the photo
+   * whatever `play()` said, so 375 alone passed with the refusal ignored.
    */
-  for (const width of [768, 1280, 1920] as const) {
+  for (const width of [375, 1280] as const) {
+    test(`${width}px: a browser that refuses autoplay gets the photo`, async ({ page }) => {
+      await page.addInitScript(() => {
+        HTMLMediaElement.prototype.play = () =>
+          Promise.reject(new DOMException('autoplay refused', 'NotAllowedError'));
+      });
+      await page.setViewportSize({ width, height: 900 });
+      await useStubApi(page);
+      await page.goto('/');
+      await hydrated(page);
+
+      await expect(page.locator('[data-testid="hero-image"]')).toHaveCount(1);
+      await expect(page.locator('[data-testid="hero-video"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="hero-toggle"]')).toHaveCount(0);
+    });
+  }
+
+  /**
+   * The rule that matters most, at the widths where the video would otherwise play — which is now
+   * every width, a phone included (#283). Measured on the DOM the browser built under the media
+   * query, not on a computed style.
+   */
+  for (const width of [375, 768, 1280, 1920] as const) {
     test(`${width}px: reduced motion gets the still and no video element at all`, async ({
       browser,
     }) => {
@@ -270,6 +322,8 @@ test.describe('the hero (HOME-01)', () => {
 
   /**
    * **The framing of a portrait video in a 16:9 frame — the thing W1-13 held the hero back for.**
+   * Since #283 the phone widths are in the list too: there the box is 4:5 and 70% of the source
+   * survives, so the band has more room than at any width from 768 px.
    *
    * The delivered `hero.mp4` is 360 x 640 and this frame is 16:9 from 768 px, so `cover` scales it
    * on the width and throws between 68% and 74% of its height away. With `object-position: center`

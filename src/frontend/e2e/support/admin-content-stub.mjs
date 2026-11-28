@@ -785,7 +785,7 @@ export async function handleContentRoute(ctx) {
       }
     }
     if (body.videoPublicId !== null && body.imagePublicId === null && body.mobileImagePublicId === null) {
-      errors.add('imagePublicId', 'A video needs a still image too, for phones and people who prefer less motion.');
+      errors.add('imagePublicId', 'A video needs a still image too, for when the video cannot play and for people who prefer less motion.');
     } else if (rules.needsArtwork && body.isEnabled === true && body.imagePublicId === null && body.mobileImagePublicId === null) {
       // As HomeContentWriteHandlers: a hero or banner item is its picture, and the storefront draws nothing without one.
       errors.add('imagePublicId', 'Add a picture (or a video with its still) before switching this on. It can be saved switched off until then.');

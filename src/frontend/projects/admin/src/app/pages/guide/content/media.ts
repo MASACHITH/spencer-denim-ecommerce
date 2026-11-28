@@ -158,9 +158,9 @@ export const MEDIA_SECTIONS: readonly GuideSection[] = [
         caption: 'Homepage pictures and video',
         head: ['Place', 'Where to upload', 'Shape and size to prepare', 'Notes'],
         rows: [
-          ['Hero video', 'Homepage, **Hero video** block, the item, **Video**', 'Wide, 16:9. 1920 x 1080, MP4 H.264, under 50 MB', 'Plays only from 768 pixels wide, and only when the visitor allows motion; muted, looping, with a pause button. The frame is at most 880 pixels tall, so on very wide screens the top and bottom are cut: keep faces and products in the middle.'],
+          ['Hero video', 'Homepage, **Hero video** block, the item, **Video**', 'Wide, 16:9. 1920 x 1080, MP4 H.264, under 50 MB', 'Plays at every screen size, phones included, unless the visitor asks for less motion; muted, looping, with a pause button. If it cannot play, the still (or phone image) is shown instead. On a phone the frame is upright (4:5), so a 16:9 video shows only its middle half: keep the person or product in the centre. The frame is at most 880 pixels tall, so on very wide screens the top and bottom are cut: keep faces and products in the middle.'],
           ['Hero poster', 'Same, **Poster image (shown before it plays)**', '16:9. 1920 x 1080 JPEG, kept light', 'Delivered at its original size, not resized, so keep the file small (a few hundred KB). Also the picture used when the homepage is shared.'],
-          ['Hero still', 'Same, **Still image (phones, and people who prefer less motion)**', 'Wide, 16:9. 2000 x 1125', 'Required once a video is added. What phones, tablets with reduced motion and the first page load show.'],
+          ['Hero still', 'Same, **Still image (shown when the video cannot play)**', 'Wide, 16:9. 2000 x 1125', 'Required once a video is added. What visitors who prefer less motion, a video that fails to play, and the first page load show.'],
           ['Hero phone image', 'Same, **Phone image**', 'Upright, 4:5. 1200 x 1500', 'Optional. Used below 768 pixels wide instead of the still.'],
           ['Campaign banner', 'Homepage, **Campaign banner** block, **Image** and **Phone image**', 'Wide 21:9 from 768 pixels; upright 4:5 on phones. Wide: 2000 x 857. Phone: 1200 x 1500.', 'At most 720 pixels tall. If you upload only one picture it is used at every width and cropped to fit. A banner item cannot be saved with **Show this item** ticked until it has a picture: untick it, upload the picture, then tick it.'],
           ['Activewear feature (the shop calls it "Linen and denim")', 'Homepage, **Activewear feature** block', 'Same as the campaign banner. Same as the campaign banner', 'Same behaviour as the campaign banner.'],
@@ -237,7 +237,7 @@ export const MEDIA_SECTIONS: readonly GuideSection[] = [
         items: [
           '**Cropped:** every place has a fixed shape (see [Sizes for every place](#photo-sizes)). Re-export the picture in that shape with the subject in the middle.',
           '**Blurry or soft:** the picture is smaller than the recommended size for that place, so it was stretched. Upload a larger one.',
-          '**The homepage video does not play on a phone:** by design. Phones, and visitors who ask for less motion, see the still picture. Make sure the hero has a good still.',
+          '**The homepage shows the still picture instead of the video:** the visitor has asked for less motion, or the video could not play on their device (for example an iPhone in Low Power Mode, or a file the browser cannot read). Make sure the hero has a good still, and that the video is MP4 H.264.',
           '**A picture still shows the old version:** a replaced picture is a new file. Make sure you saved the screen after replacing it.',
           '**The logo has a coloured rectangle behind it:** it is a JPEG. Use a PNG or WebP with a transparent background.',
         ],

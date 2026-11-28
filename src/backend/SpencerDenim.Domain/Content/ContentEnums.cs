@@ -7,7 +7,7 @@ namespace SpencerDenim.Domain.Content;
 /// </summary>
 public enum HomeSectionType : byte
 {
-    /// <summary>HOME-01: admin-uploaded video with a poster, and an image on mobile.</summary>
+    /// <summary>HOME-01: admin-uploaded video with a poster, at every width; a still image when the video cannot play or motion is reduced (#283).</summary>
     HeroVideo = 1,
 
     /// <summary>HOME-02: Women / Men / Kids tiles.</summary>

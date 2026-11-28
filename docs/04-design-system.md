@@ -63,7 +63,7 @@ Breakpoints: **320 · 375 · 390 · 768 · 1024 · 1280 · 1440 · 1920 px.** Mo
 | Product grid | 2 col | 3 col | 4 col | 5 col |
 | Filters | Slide-in drawer | Drawer | Sidebar | Sidebar |
 | Nav | Hamburger drawer | Hamburger drawer | Horizontal + dropdown | Horizontal + dropdown |
-| Hero | Image (video optional, respects data-saver) | Video | Video | Video |
+| Hero | Video | Video | Video | Video |
 | Admin sidebar | Off-canvas | Collapsible | Fixed | Fixed |
 | Admin tables | Card list | Scrollable table | Table | Table |
 
@@ -71,6 +71,7 @@ Every page must have: no horizontal scroll, touch targets ≥ 44 px, no clipped 
 
 ### Rules confirmed by the style tile (2026-09-15)
 - **Hero:** 4:5 on phones, 16:9 from 768 px, height capped at 880 px on very wide screens (≈ >1580 px). The image is cropped, not stretched. Pending client confirmation.
+- **Hero video vs. photo (#283, UAT):** the video plays at **every** width, phones included. The photo (still image, or the phone image below 768 px) is shown instead when no video is uploaded, when the video fails to load or decode or the browser refuses to start it (e.g. iOS Low Power Mode), and when the visitor prefers reduced motion. The server always renders the photo; the video replaces it in the browser.
 - **Focus ring:** 2.5 px token (`--focus-width`, draws 2 px after device-pixel snapping). On image-overlay buttons the ring may use a two-colour inset line so it stays visible on light and dark photos. This is the only permitted "shadow".
 - **Global reset** must include `[hidden]{display:none !important}` (lesson L2).
 - **Light colour swatches** (ecru, stone, sky, rose) get a `--color-border-strong` edge.

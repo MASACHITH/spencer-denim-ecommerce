@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -13,16 +14,22 @@ import { Icon, ReducedMotion } from '@spencer-denim/shared';
 
 import { HomeSectionDto } from '../../../core/content/content.model';
 import { toLink } from '../../../core/content/home-sections';
-import { Viewport } from '../../../core/platform/viewport';
 
 /**
  * HOME-01: the hero banner.
  *
- * <b>It is an image far more often than it is a video.</b> docs/04 §4 makes the hero an image on a
- * phone and a video from 768 px, and `prefers-reduced-motion` switches the video off at every
- * width. On the server it is always the image: `ReducedMotion` answers `true` there, because
- * server-rendered HTML must never depend on an animation having run, and a crawler or a phone on a
- * slow connection then gets the still without ever fetching the video.
+ * <b>It is a video at every width when there is one, and the still otherwise.</b> docs/04 §4 (as
+ * changed by #283, after UAT rejected a phone that showed only the photo) plays the video from
+ * 320 px up. The still is shown instead when
+ *  - no video was uploaded,
+ *  - the visitor asked for less motion (`prefers-reduced-motion`, WCAG — at every width), or
+ *  - the video cannot be used: it failed to load or decode, or the browser refused to start it
+ *    (iOS Low Power Mode, a data saver). A frozen poster frame with no words of its own is a worse
+ *    picture than the still the client chose for the slot, so the hero swaps to the still.
+ *
+ * On the server it is always the image: `ReducedMotion` answers `true` there, because
+ * server-rendered HTML must never depend on an animation having run, and a crawler then gets the
+ * still without ever fetching the video.
  *
  * <b>It carries a pause control.</b> WCAG 2.2.2 (Level A) asks for a way to stop anything that
  * moves on its own for more than five seconds, and a looping hero video is exactly that. The
@@ -60,6 +67,7 @@ import { Viewport } from '../../../core/platform/viewport';
             (play)="playing.set(true)"
             (playing)="playing.set(true)"
             (pause)="playing.set(false)"
+            (error)="fallBackToStill()"
           ></video>
         } @else if (stillUrl(); as still) {
           <picture>
@@ -111,6 +119,7 @@ import { Viewport } from '../../../core/platform/viewport';
 
         @if (showVideo()) {
           <button
+            #toggleButton
             class="hero__toggle"
             type="button"
             data-testid="hero-toggle"
@@ -161,6 +170,10 @@ import { Viewport } from '../../../core/platform/viewport';
       object-fit: cover;
     }
     /* W1-14: the focal point of the video, measured rather than guessed.
+
+       ON A PHONE (#283) the box is 4:5 and the 9:16 source is cropped on the height too: 70.3% of
+       it survives, and at 30% that is source rows 8.9%-79.2% — her face (25%-42%) and the
+       garment are both in frame. The arithmetic below is about the 16:9 box from 768 px.
 
        The delivered hero.mp4 is 360 x 640 — portrait — and this frame is 16:9 from 768 px, so
        object-fit: cover scales it on the width and the overflow is entirely vertical: between 68%
@@ -275,11 +288,14 @@ import { Viewport } from '../../../core/platform/viewport';
 })
 export class HomeHero {
   private readonly reducedMotion = inject(ReducedMotion);
-  private readonly viewport = inject(Viewport);
 
   readonly section = input.required<HomeSectionDto>();
 
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+
+  private readonly toggleButton = viewChild<ElementRef<HTMLButtonElement>>('toggleButton');
 
   /**
    * Whether the video is actually running, for the pause control's label and icon.
@@ -290,6 +306,32 @@ export class HomeHero {
    * ever fires, so the button read "Pause" over a stopped video and pressing Pause started it.
    */
   protected readonly playing = signal(false);
+
+  /**
+   * The video could not be used — it failed to load or decode, or the browser refused to start
+   * it — so the hero shows the still instead. One-way for the life of the component: a video that
+   * failed once is not retried in a loop over the shopper's data allowance.
+   */
+  private readonly failed = signal(false);
+
+  constructor() {
+    // The `autoplay` attribute asks; it never says whether it was refused (no event fires). An
+    // explicit play() on the muted element answers: it rejects with NotAllowedError when autoplay
+    // is refused and NotSupportedError when the source cannot be played. AbortError is not a
+    // failure — it is a play() overtaken by a pause() or a new source — so it is left alone.
+    effect(() => {
+      const video = this.video()?.nativeElement;
+      if (!video) {
+        return;
+      }
+      video.play().catch((error: unknown) => {
+        const name = error instanceof DOMException ? error.name : '';
+        if (name === 'NotAllowedError' || name === 'NotSupportedError') {
+          this.fallBackToStill();
+        }
+      });
+    });
+  }
 
   /** The hero is one item; the client arranges the rest of the page, not this. */
   private readonly item = computed(() => this.section().items[0] ?? null);
@@ -346,14 +388,31 @@ export class HomeHero {
   );
 
   /**
-   * The video plays only where docs/04 says it may: in a browser, wide enough for it, with motion
-   * allowed, and with a video to play. Anything else renders the still.
+   * The video plays where docs/04 says it may: in a browser, at any width, with motion allowed,
+   * with a video to play, and only while that video is working. Anything else renders the still.
    */
   protected readonly showVideo = computed(
-    () => !!this.videoUrl() && this.viewport.isAtLeastTablet() && !this.reducedMotion.enabled(),
+    () => !!this.videoUrl() && !this.reducedMotion.enabled() && !this.failed(),
   );
 
   protected readonly label = computed(() => this.title() ?? this.section().title ?? 'Featured');
+
+  /**
+   * Swaps the video for the still, and with it the pause control, which has nothing to stop.
+   *
+   * A video can fail late — a network error halfway through a loop — while the control has
+   * keyboard focus. Removing a focused element drops focus to the page body, and a keyboard user
+   * starts again from the top, so focus moves to the call to action beside it first.
+   */
+  protected fallBackToStill(): void {
+    const toggle = this.toggleButton()?.nativeElement;
+    if (toggle && toggle.ownerDocument.activeElement === toggle) {
+      this.host.nativeElement.querySelector<HTMLElement>('.hero__cta')?.focus();
+    }
+
+    this.playing.set(false);
+    this.failed.set(true);
+  }
 
   /**
    * Plays or pauses the video.
