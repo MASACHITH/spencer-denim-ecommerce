@@ -13,12 +13,6 @@ import {
 export const DESKTOP_QUERY = '(min-width: 1024px)';
 
 /**
- * docs/04 §4: the hero is an image on a phone and a video from 768 px. Nothing else in the
- * storefront switches at this width today.
- */
-export const TABLET_QUERY = '(min-width: 768px)';
-
-/**
  * Whether the viewport is wide enough for the desktop layout.
  *
  * This exists so a page can render one thing or the other rather than both. A listing that
@@ -34,12 +28,8 @@ export const TABLET_QUERY = '(min-width: 768px)';
 @Injectable({ providedIn: 'root' })
 export class Viewport {
   private readonly desktop = signal(true);
-  private readonly tablet = signal(true);
 
   readonly isDesktop: Signal<boolean> = this.desktop.asReadonly();
-
-  /** True from 768 px: wide enough for the hero to be a video rather than a still (HOME-01). */
-  readonly isAtLeastTablet: Signal<boolean> = this.tablet.asReadonly();
 
   constructor() {
     if (!isPlatformBrowser(inject(PLATFORM_ID)) || typeof window.matchMedia !== 'function') {
@@ -50,7 +40,6 @@ export class Viewport {
 
     afterNextRender(() => {
       this.track(DESKTOP_QUERY, this.desktop, destroyRef);
-      this.track(TABLET_QUERY, this.tablet, destroyRef);
     });
   }
 

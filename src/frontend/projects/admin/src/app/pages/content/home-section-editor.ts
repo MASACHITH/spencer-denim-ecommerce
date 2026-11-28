@@ -600,7 +600,7 @@ const ITEM_CONTROL_KEYS = [
             <div class="block__media">
               @if (usesItem('image')) {
                 <sda-media-picker
-                  [label]="usesItem('video') ? 'Still image (phones, and people who prefer less motion)' : 'Image'"
+                  [label]="usesItem('video') ? 'Still image (shown when the video cannot play)' : 'Image'"
                   [testId]="t + '-item-image'"
                   [media]="item().image"
                   [required]="requires('image') || item().video !== null"

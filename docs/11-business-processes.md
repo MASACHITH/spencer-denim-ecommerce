@@ -1421,7 +1421,7 @@ sequenceDiagram
 13. **[Staff]** Store name, contact details, opening hours, map, WhatsApp number, social links and the product-page returns/delivery snippets are edited in **Settings** (`Settings.Edit`).
 
 **Business rules**
-- A hero video block must also have a static image (shown on mobile and to reduced-motion users) (08 §3.7 CK).
+- A hero video block must also have a static image (shown when the video cannot play — no file, a failed load, a refused autoplay — and to reduced-motion users; the video itself plays on every screen size, #283) (08 §3.7 CK).
 - Scheduled blocks, items, messages and cards show only between their start and end times.
 - Rich text is cleaned with an allow-list on save; scripts and unsafe HTML are removed (08 §3.7, §3.8).
 - System pages cannot be deleted. They stay **unpublished until the client supplies the copy**; Privacy and Terms need a PDPA review (08 §9).

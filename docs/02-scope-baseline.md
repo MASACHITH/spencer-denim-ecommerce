@@ -29,7 +29,7 @@ Legend: ✅ In scope · ⏭ Future phase · ❌ Removed
 
 | ID | Block | Scope |
 |---|---|---|
-| HOME-01 | Hero video banner (admin-uploaded video + poster; image on mobile / reduced motion) | ✅ |
+| HOME-01 | Hero video banner (admin-uploaded video + poster) at every screen width; the image is shown when there is no video, the video fails to load or play, or the visitor prefers reduced motion (changed after UAT, #283) | ✅ |
 | HOME-02 | Shop by Department: Women / Men / Kids | ✅ |
 | HOME-03 | New Arrivals | ✅ |
 | HOME-04 | Trending Items: each card opens the matching filtered listing (replaces demo "Campaign Split") | ✅ |

@@ -752,7 +752,7 @@ public sealed partial class ClientAssetImporter(
             Path.GetFileName(posterPath),
             posterSlot,
             new StoredAsset(posterAssetId, outcome is MediaUploadOutcome.Duplicate, null),
-            "the hero's poster and its still for phones and reduced motion"));
+            "the hero's poster and its still for when the video cannot play and reduced motion"));
 
         run.WhenDone(section, "HOME-01 hero");
     }
@@ -784,7 +784,7 @@ public sealed partial class ClientAssetImporter(
             Path.GetFileName(posterPath),
             posterSlot,
             poster,
-            "the hero's poster and its still for phones and reduced motion"));
+            "the hero's poster and its still for when the video cannot play and reduced motion"));
 
         run.WhenDone(section, "HOME-01 hero");
     }

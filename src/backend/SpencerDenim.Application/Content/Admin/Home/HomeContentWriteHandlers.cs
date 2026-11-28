@@ -601,13 +601,14 @@ public sealed class HomeContentWriteHandlers(
         var mobileImageAssetId = await MediaAsync(errors, rule, HomeBlockRules.ItemFields.MobileImage, "mobileImagePublicId", fields.MobileImagePublicId, MediaAssetType.Image, cancellationToken);
         var videoAssetId = await MediaAsync(errors, rule, HomeBlockRules.ItemFields.Video, "videoPublicId", fields.VideoPublicId, MediaAssetType.Video, cancellationToken);
 
-        // Doc 08 §3.7's CK, said as a sentence before the database says it as an error: a phone, a data
-        // saver and prefers-reduced-motion all need a still.
+        // Doc 08 §3.7's CK, said as a sentence before the database says it as an error: a video that
+        // cannot play (a failed load, a refused autoplay) and prefers-reduced-motion both need a still.
+        // Since #283 a phone plays the video like every other screen.
         if (fields.VideoPublicId is not null && fields.ImagePublicId is null && fields.MobileImagePublicId is null)
         {
             errors.Add(new ValidationError(
                 "imagePublicId",
-                "A hero video needs a still image as well, for phones and for people who turn motion off."));
+                "A hero video needs a still image as well, for when the video cannot play and for people who turn motion off."));
         }
 
         // #192 tester (UX): a hero or banner item is its picture. The storefront draws a hero or banner block
